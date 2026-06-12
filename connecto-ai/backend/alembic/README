@@ -1,0 +1,8 @@
+Generic single-database configuration with an async driver.
+
+Commands:
+  Create a new revision:  alembic revision --autogenerate -m "describe_change"
+  Apply all migrations:   alembic upgrade head
+  Downgrade one step:     alembic downgrade -1
+  Show current revision:  alembic current
+  Show history:           alembic history --verbose

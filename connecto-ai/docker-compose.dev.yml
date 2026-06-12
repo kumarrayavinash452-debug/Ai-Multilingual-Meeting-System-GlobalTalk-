@@ -1,0 +1,39 @@
+##
+## Connecto AI — Development overrides
+##
+## Extends docker-compose.yml with hot-reload and volume mounts.
+## Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+##
+
+name: connecto-ai
+
+services:
+
+  db:
+    ports:
+      - "5432:5432"   # expose for local DB tools (TablePlus, DBeaver, etc.)
+
+  backend:
+    volumes:
+      - ./backend:/app   # hot-reload via uvicorn --reload
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+      - --reload
+    environment:
+      DEBUG: "true"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+    volumes:
+      - ./frontend:/app        # mount source for local tooling visibility
+      - /app/node_modules      # anonymous volume — keeps container node_modules
+      - /app/.next             # anonymous volume — keeps .next cache
+    # In dev, run `npm run dev` directly from host (see README)
+    # The container build is still useful for integration testing
