@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { NavBar } from "@/components/ui/NavBar";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Language data
+// Language data — code, display label, emoji flag, BCP-47 locale for TTS/STT
 // ─────────────────────────────────────────────────────────────────────────────
 const LANGUAGES = [
   { code: "en", label: "English",    flag: "🇺🇸", bcp47: "en-US" },
@@ -29,164 +29,81 @@ function getLang(code: string) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Demo translation table
-// Phrase → { langCode → translated text }
+// MyMemory Translation API (free, no key required)
+// Uses full BCP-47 locale pairs (e.g. en-US|ja-JP) as required by MyMemory
 // ─────────────────────────────────────────────────────────────────────────────
-type PhraseMap = Record<string, string>;
-const DEMO_TRANSLATIONS: Record<string, PhraseMap> = {
-  "hello how are you": {
-    es: "Hola, ¿cómo estás?",
-    fr: "Bonjour, comment allez-vous?",
-    de: "Hallo, wie geht es Ihnen?",
-    zh: "你好，你好吗？",
-    ja: "こんにちは、お元気ですか？",
-    ar: "مرحباً، كيف حالك؟",
-    pt: "Olá, como vai você?",
-    hi: "नमस्ते, आप कैसे हैं?",
-    ru: "Привет, как дела?",
-    ur: "ہیلو، آپ کیسے ہیں؟",
-    tr: "Merhaba, nasılsınız?",
-    it: "Ciao, come stai?",
-    ko: "안녕하세요, 어떻게 지내세요?",
-  },
-  "good morning": {
-    es: "Buenos días",
-    fr: "Bonjour",
-    de: "Guten Morgen",
-    zh: "早上好",
-    ja: "おはようございます",
-    ar: "صباح الخير",
-    pt: "Bom dia",
-    hi: "सुप्रभात",
-    ru: "Доброе утро",
-    ur: "صبح بخیر",
-    tr: "Günaydın",
-    it: "Buongiorno",
-    ko: "좋은 아침이에요",
-  },
-  "thank you": {
-    es: "Gracias",
-    fr: "Merci",
-    de: "Danke schön",
-    zh: "谢谢",
-    ja: "ありがとうございます",
-    ar: "شكراً لك",
-    pt: "Obrigado",
-    hi: "धन्यवाद",
-    ru: "Спасибо",
-    ur: "شکریہ",
-    tr: "Teşekkür ederim",
-    it: "Grazie mille",
-    ko: "감사합니다",
-  },
-  "how are you": {
-    es: "¿Cómo estás?",
-    fr: "Comment allez-vous?",
-    de: "Wie geht es Ihnen?",
-    zh: "你好吗？",
-    ja: "お元気ですか？",
-    ar: "كيف حالك؟",
-    pt: "Como vai você?",
-    hi: "आप कैसे हैं?",
-    ru: "Как дела?",
-    ur: "آپ کیسے ہیں؟",
-    tr: "Nasılsınız?",
-    it: "Come stai?",
-    ko: "어떻게 지내세요?",
-  },
-  "welcome to the meeting": {
-    es: "Bienvenido a la reunión",
-    fr: "Bienvenue à la réunion",
-    de: "Willkommen zum Meeting",
-    zh: "欢迎参加会议",
-    ja: "会議へようこそ",
-    ar: "مرحباً بك في الاجتماع",
-    pt: "Bem-vindo à reunião",
-    hi: "बैठक में आपका स्वागत है",
-    ru: "Добро пожаловать на встречу",
-    ur: "میٹنگ میں خوش آمدید",
-    tr: "Toplantıya hoş geldiniz",
-    it: "Benvenuto alla riunione",
-    ko: "회의에 오신 것을 환영합니다",
-  },
-  "let us start": {
-    es: "Empecemos",
-    fr: "Commençons",
-    de: "Fangen wir an",
-    zh: "我们开始吧",
-    ja: "始めましょう",
-    ar: "لنبدأ",
-    pt: "Vamos começar",
-    hi: "चलिए शुरू करते हैं",
-    ru: "Давайте начнём",
-    ur: "چلیں شروع کرتے ہیں",
-    tr: "Başlayalım",
-    it: "Cominciamo",
-    ko: "시작해 봅시다",
-  },
-  "yes": {
-    es: "Sí", fr: "Oui", de: "Ja", zh: "是的", ja: "はい",
-    ar: "نعم", pt: "Sim", hi: "हाँ", ru: "Да", ur: "جی ہاں", tr: "Evet", it: "Sì", ko: "네",
-  },
-  "no": {
-    es: "No", fr: "Non", de: "Nein", zh: "不", ja: "いいえ",
-    ar: "لا", pt: "Não", hi: "नहीं", ru: "Нет", ur: "نہیں", tr: "Hayır", it: "No", ko: "아니요",
-  },
-  "hello": {
-    es: "Hola", fr: "Bonjour", de: "Hallo", zh: "你好", ja: "こんにちは",
-    ar: "مرحبا", pt: "Olá", hi: "नमस्ते", ru: "Привет", ur: "ہیلو", tr: "Merhaba", it: "Ciao", ko: "안녕하세요",
-  },
-  "goodbye": {
-    es: "Adiós", fr: "Au revoir", de: "Auf Wiedersehen", zh: "再见", ja: "さようなら",
-    ar: "وداعاً", pt: "Tchau", hi: "अलविदा", ru: "До свидания", ur: "الوداع", tr: "Güle güle", it: "Arrivederci", ko: "안녕히 가세요",
-  },
-};
+async function translateText(
+  text: string,
+  sourceLangCode: string,
+  targetLangCode: string,
+): Promise<string> {
+  // Same language — no translation needed
+  if (sourceLangCode === targetLangCode) return text;
 
-/** Normalise a transcript to match demo keys */
-function normaliseText(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+  // MyMemory requires full BCP-47 locale codes like "en-US|ja-JP"
+  const sourceBcp47 = getLang(sourceLangCode).bcp47;
+  const targetBcp47 = getLang(targetLangCode).bcp47;
 
-/** Find the best matching demo phrase or return a fallback string */
-function translateDemo(text: string, targetLang: string): string | null {
-  if (targetLang === "en") return text; // no translation needed
-  const norm = normaliseText(text);
-  // Exact match
-  if (DEMO_TRANSLATIONS[norm]?.[targetLang]) {
-    return DEMO_TRANSLATIONS[norm][targetLang];
-  }
-  // Partial match — find a demo key that is contained in the spoken text
-  for (const [key, map] of Object.entries(DEMO_TRANSLATIONS)) {
-    if (norm.includes(key) && map[targetLang]) {
-      return map[targetLang];
+  // Extra guard: if both locales are the same after lookup, skip API
+  if (sourceBcp47 === targetBcp47) return text;
+
+  try {
+    const langPair = `${sourceBcp47}|${targetBcp47}`;
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(langPair)}`;
+    console.log(`[Translation] ${sourceBcp47} → ${targetBcp47}:`, text);
+
+    const res  = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json() as {
+      responseStatus: number;
+      responseData: { translatedText: string };
+      responseDetails?: string;
+    };
+
+    console.log("[Translation] Response:", data.responseStatus, data.responseData?.translatedText);
+
+    if (data.responseStatus === 200 && data.responseData?.translatedText) {
+      const result = data.responseData.translatedText;
+      // MyMemory sometimes echoes the error message as translated text
+      if (
+        result.toLowerCase().includes("please specify") ||
+        result.toLowerCase().includes("invalid language") ||
+        result.toLowerCase().includes("quota")
+      ) {
+        throw new Error(`API error in response: ${result}`);
+      }
+      return result;
     }
+    throw new Error(`Status ${data.responseStatus}: ${data.responseDetails ?? "unknown"}`);
+  } catch (err) {
+    console.error("[Translation] Error:", err);
+    throw err; // re-throw so caller can show error toast
   }
-  return null; // no match — caller handles fallback
 }
 
-/** Speak text using the browser's SpeechSynthesis in the given BCP-47 locale */
+// ─────────────────────────────────────────────────────────────────────────────
+// Browser TTS — speaks text in the given BCP-47 locale
+// ─────────────────────────────────────────────────────────────────────────────
 function speakText(text: string, bcp47: string) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const utt = new SpeechSynthesisUtterance(text);
-  utt.lang = bcp47;
-  // Try to pick a voice that matches the language
+  const utt  = new SpeechSynthesisUtterance(text);
+  utt.lang   = bcp47;
+  utt.rate   = 0.92;
+  utt.pitch  = 1;
+  // Pick the best matching voice
   const voices = window.speechSynthesis.getVoices();
-  const match =
+  const voice  =
     voices.find((v) => v.lang === bcp47) ??
-    voices.find((v) => v.lang.startsWith(bcp47.split("-")[0]));
-  if (match) utt.voice = match;
-  utt.rate = 0.95;
-  utt.pitch = 1;
+    voices.find((v) => v.lang.startsWith(bcp47.split("-")[0])) ??
+    undefined;
+  if (voice) utt.voice = voice;
   window.speechSynthesis.speak(utt);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Types & data
+// Types & mock data
 // ─────────────────────────────────────────────────────────────────────────────
 interface RoomParticipant {
   id: string;
@@ -214,7 +131,17 @@ function buildDefaultLangMap(): Record<string, string> {
 const ROOM_ID = "CNX-" + Math.random().toString(36).slice(2, 7).toUpperCase();
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MiniLangDropdown
+// SpeechRecognition browser type shim
+// ─────────────────────────────────────────────────────────────────────────────
+declare global {
+  interface Window {
+    SpeechRecognition?: new () => SpeechRecognition;
+    webkitSpeechRecognition?: new () => SpeechRecognition;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MiniLangDropdown — per-tile compact language picker
 // ─────────────────────────────────────────────────────────────────────────────
 function MiniLangDropdown({
   selected, onChange, onStopPropagation,
@@ -255,20 +182,24 @@ function MiniLangDropdown({
 
       {open && (
         <div
-          className="absolute bottom-full left-0 mb-1 w-40 overflow-hidden rounded-xl glass shadow-xl shadow-black/60 animate-fade-in opacity-0"
+          className="absolute bottom-full left-0 mb-1 w-44 overflow-hidden rounded-xl glass shadow-xl shadow-black/60 animate-fade-in opacity-0"
           style={{ animationDelay: "0ms", zIndex: 9999 }}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="border-b border-white/5 px-3 py-1.5">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Hear in</p>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+              Translate &amp; play in
+            </p>
           </div>
-          <div className="max-h-48 overflow-y-auto py-0.5">
+          <div className="max-h-52 overflow-y-auto py-0.5">
             {LANGUAGES.map((lang) => (
               <button key={lang.code}
                 onClick={(e) => { e.stopPropagation(); onChange(lang.code); setOpen(false); }}
                 className={[
                   "flex w-full items-center gap-2 px-3 py-2 text-xs transition-colors duration-100",
-                  lang.code === selected ? "bg-brand-500/25 text-brand-300" : "text-gray-300 hover:bg-white/10 hover:text-white",
+                  lang.code === selected
+                    ? "bg-brand-500/25 text-brand-300"
+                    : "text-gray-300 hover:bg-white/10 hover:text-white",
                 ].join(" ")}
               >
                 <span className="text-sm leading-none">{lang.flag}</span>
@@ -291,13 +222,14 @@ function MiniLangDropdown({
 // SmallTile
 // ─────────────────────────────────────────────────────────────────────────────
 function SmallTile({
-  participant, isActive, hearLang, onHearLangChange, onClick,
+  participant, isActive, hearLang, onHearLangChange, onClick, isPlaying,
 }: {
   participant: RoomParticipant;
   isActive: boolean;
   hearLang: string;
   onHearLangChange: (id: string, code: string) => void;
   onClick: () => void;
+  isPlaying: boolean;
 }) {
   const speaksInfo = getLang(participant.speaksLang ?? "en");
   const hearInfo   = getLang(hearLang);
@@ -305,8 +237,10 @@ function SmallTile({
   return (
     <div
       className={[
-        "relative w-full overflow-visible rounded-2xl transition-all duration-200 cursor-pointer",
-        isActive ? "ring-2 ring-brand-400" : "hover:ring-1 hover:ring-white/20",
+        "relative w-full overflow-visible rounded-2xl transition-all duration-200 cursor-pointer select-none",
+        isActive  ? "ring-2 ring-brand-400" : "",
+        isPlaying ? "ring-2 ring-green-400 shadow-lg shadow-green-500/20" : "",
+        !isActive && !isPlaying ? "hover:ring-1 hover:ring-white/20" : "",
       ].join(" ")}
       onClick={onClick}
     >
@@ -314,11 +248,19 @@ function SmallTile({
         className="relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-2xl"
         style={{ background: `linear-gradient(135deg, ${participant.color}55 0%, ${participant.color}22 100%)` }}
       >
-        {/* Speaks flag — top-left */}
+        {/* Speaks flag */}
         <div className="absolute left-1.5 top-1.5 z-10 rounded-md bg-black/50 px-1 py-0.5"
           title={`Speaks: ${speaksInfo.label}`}>
           <span className="text-[10px] leading-none">{speaksInfo.flag}</span>
         </div>
+
+        {/* Playing indicator */}
+        {isPlaying && (
+          <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-1 rounded-full bg-green-500/90 px-1.5 py-0.5">
+            <span className="h-1 w-1 rounded-full bg-white animate-pulse" />
+            <span className="text-[8px] font-bold text-white">PLAYING</span>
+          </div>
+        )}
 
         {/* Avatar */}
         <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white"
@@ -351,20 +293,29 @@ function SmallTile({
         </div>
       </div>
 
-      {/* Hear-in label below tile */}
-      <div className="flex items-center justify-center gap-1 py-0.5">
-        <span className="text-[9px] text-gray-600">hear in</span>
+      {/* Hear-in label */}
+      <div className={[
+        "flex items-center justify-center gap-1 py-0.5 text-[9px]",
+        isPlaying ? "text-green-400 font-semibold" : "text-gray-600",
+      ].join(" ")}>
+        <span>{isPlaying ? "▶ playing" : "hear in"}</span>
         <span className="text-xs leading-none">{hearInfo.flag}</span>
-        <span className="text-[9px] font-medium text-gray-500">{hearInfo.label}</span>
+        <span className={isPlaying ? "font-bold" : "font-medium text-gray-500"}>{hearInfo.label}</span>
       </div>
     </div>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MainLangSelector
+// MainLangSelector — "You" panel language picker
 // ─────────────────────────────────────────────────────────────────────────────
-function MainLangSelector({ selected, onChange }: { selected: string; onChange: (code: string) => void }) {
+function MainLangSelector({
+  selected, onChange, label,
+}: {
+  selected: string;
+  onChange: (code: string) => void;
+  label: string;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const current = getLang(selected);
@@ -381,7 +332,7 @@ function MainLangSelector({ selected, onChange }: { selected: string; onChange: 
     <div ref={ref} className="relative z-30">
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label={`Hear in: ${current.label}`}
+        aria-label={`${label}: ${current.label}`}
         className={[
           "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium",
           "glass transition-all duration-150 hover:bg-white/10",
@@ -397,10 +348,10 @@ function MainLangSelector({ selected, onChange }: { selected: string; onChange: 
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-48 overflow-hidden rounded-2xl glass shadow-xl shadow-black/40 animate-fade-in opacity-0"
+        <div className="absolute right-0 top-full mt-2 w-52 overflow-hidden rounded-2xl glass shadow-xl shadow-black/40 animate-fade-in opacity-0"
           style={{ animationDelay: "0ms" }}>
           <div className="border-b border-white/5 px-4 py-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-gray-500">Hear this speaker in</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-gray-500">{label}</p>
           </div>
           <div className="max-h-64 overflow-y-auto py-1">
             {LANGUAGES.map((lang) => (
@@ -408,7 +359,9 @@ function MainLangSelector({ selected, onChange }: { selected: string; onChange: 
                 onClick={() => { onChange(lang.code); setOpen(false); }}
                 className={[
                   "flex w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-100",
-                  lang.code === selected ? "bg-brand-500/20 text-brand-300" : "text-gray-300 hover:bg-white/10 hover:text-white",
+                  lang.code === selected
+                    ? "bg-brand-500/20 text-brand-300"
+                    : "text-gray-300 hover:bg-white/10 hover:text-white",
                 ].join(" ")}
               >
                 <span className="text-base">{lang.flag}</span>
@@ -428,41 +381,39 @@ function MainLangSelector({ selected, onChange }: { selected: string; onChange: 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SpeechRecognition type shim
-// ─────────────────────────────────────────────────────────────────────────────
-declare global {
-  interface Window {
-    SpeechRecognition?: new () => SpeechRecognition;
-    webkitSpeechRecognition?: new () => SpeechRecognition;
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Main Meeting Page
 // ─────────────────────────────────────────────────────────────────────────────
 export default function MeetingPage() {
   const router = useRouter();
 
+  // ── Core state ──
   const [muted, setMuted]                     = useState(false);
   const [videoOff, setVideoOff]               = useState(false);
   const [translating, setTranslating]         = useState(true);
   const [activeSpeakerId, setActiveSpeakerId] = useState<string>("you");
   const [ended, setEnded]                     = useState(false);
   const [micLevel, setMicLevel]               = useState(0);
-  const [hearLangs, setHearLangs]             = useState<Record<string, string>>(buildDefaultLangMap);
-  const [toast, setToast]                     = useState<{ msg: string } | null>(null);
 
-  // Speech recognition state
-  const [isListening, setIsListening]         = useState(false);
-  const [transcript, setTranscript]           = useState("");          // last spoken text
-  const [translatedText, setTranslatedText]   = useState("");          // translated version shown in panel
-  const [speakingFor, setSpeakingFor]         = useState<string | null>(null); // participantId being spoken to
+  // Per-participant "hear in" language map (participantId → langCode)
+  const [hearLangs, setHearLangs] = useState<Record<string, string>>(buildDefaultLangMap);
+
+  // "You" panel speak-in language (what language you are speaking in)
+  const [mySpokenLang, setMySpokenLang] = useState("en");
+
+  // Speech / translation state
+  const [isListening, setIsListening]           = useState(false);
+  const [transcript, setTranscript]             = useState("");
+  const [translationCache, setTranslationCache] = useState<Record<string, string>>({});
+  // { langCode → translated text } — built when you click each tile
+  const [playingForId, setPlayingForId]         = useState<string | null>(null);
+  const [translatingForId, setTranslatingForId] = useState<string | null>(null);
+  const [toast, setToast]                       = useState<string | null>(null);
 
   // Refs
-  const streamRef    = useRef<MediaStream | null>(null);
-  const analyserRef  = useRef<AnalyserNode | null>(null);
-  const animFrameRef = useRef<number>(0);
-  const audioCtxRef  = useRef<AudioContext | null>(null);
+  const streamRef      = useRef<MediaStream | null>(null);
+  const analyserRef    = useRef<AnalyserNode | null>(null);
+  const animFrameRef   = useRef<number>(0);
+  const audioCtxRef    = useRef<AudioContext | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const toastTimerRef  = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -471,9 +422,9 @@ export default function MeetingPage() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       streamRef.current = stream;
-      const ctx = new AudioContext();
+      const ctx      = new AudioContext();
       audioCtxRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
+      const source   = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
@@ -486,15 +437,14 @@ export default function MeetingPage() {
         animFrameRef.current = requestAnimationFrame(tick);
       };
       tick();
-    } catch { console.warn("[MeetingPage] Mic access denied."); }
+    } catch { console.warn("[Meeting] Mic access denied."); }
   }, []);
 
   const stopMic = useCallback(() => {
     cancelAnimationFrame(animFrameRef.current);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     audioCtxRef.current?.close();
-    streamRef.current = null;
-    analyserRef.current = null;
+    streamRef.current = null; analyserRef.current = null;
     setMicLevel(0);
   }, []);
 
@@ -509,100 +459,123 @@ export default function MeetingPage() {
     });
   }, []);
 
+  // ── Toast helper ──
+  const showToast = useCallback((msg: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(msg);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
   // ── Speech Recognition ──
+  // Restarts recognition with the currently selected "my language" BCP-47
   const startListening = useCallback(() => {
     const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!SR) {
-      showToast("Speech recognition not supported in this browser. Try Chrome.");
+      showToast("❌ Speech recognition not supported. Use Chrome or Edge.");
       return;
     }
-    const rec = new SR();
-    recognitionRef.current = rec;
-    rec.lang = "en-US";
-    rec.interimResults = true;
-    rec.continuous = false;
+    // Clear previous transcript & cache when starting a new utterance
+    setTranscript("");
+    setTranslationCache({});
+    setPlayingForId(null);
 
-    rec.onstart = () => setIsListening(true);
-    rec.onend   = () => setIsListening(false);
+    const rec  = new SR();
+    recognitionRef.current = rec;
+    rec.lang           = getLang(mySpokenLang).bcp47;  // recognise in "your" language
+    rec.interimResults = true;
+    rec.continuous     = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart  = () => setIsListening(true);
+    rec.onend    = () => setIsListening(false);
 
     rec.onresult = (e: SpeechRecognitionEvent) => {
-      let final = "";
+      let interim = "";
+      let final   = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) final += e.results[i][0].transcript;
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final += t;
+        else interim += t;
       }
-      if (final.trim()) {
-        setTranscript(final.trim());
-        console.log("[Speech] Recognised:", final.trim());
-      }
+      setTranscript(final || interim);
     };
 
     rec.onerror = (e: SpeechRecognitionErrorEvent) => {
       console.warn("[Speech] Error:", e.error);
       setIsListening(false);
+      if (e.error === "not-allowed") showToast("❌ Microphone permission denied.");
     };
 
     rec.start();
-  }, []);
+  }, [mySpokenLang, showToast]);
 
   const stopListening = useCallback(() => {
     recognitionRef.current?.stop();
     setIsListening(false);
   }, []);
 
-  // ── Handle tile click: play translation for that participant ──
-  const handleTileClick = useCallback((participantId: string) => {
+  // ── Handle participant tile click ──
+  // Translates the last transcript from mySpokenLang → participant's hearLang,
+  // plays TTS, caches the result so re-clicking the same tile replays instantly.
+  const handleTileClick = useCallback(async (participantId: string) => {
     setActiveSpeakerId(participantId);
-
-    if (!transcript || participantId === "you" || !translating) return;
+    if (participantId === "you") return;
+    if (!transcript.trim()) {
+      showToast("💬 Speak something first, then tap a participant.");
+      return;
+    }
+    if (!translating) return;
 
     const targetLangCode = hearLangs[participantId] ?? "en";
-    if (targetLangCode === "en") {
-      // Same language — just play original
-      speakText(transcript, "en-US");
-      setTranslatedText(transcript);
-      setSpeakingFor(participantId);
-      showToast(`🔊 Playing in English`);
-      setTimeout(() => setSpeakingFor(null), 3000);
+    const targetLang     = getLang(targetLangCode);
+    const cacheKey       = `${participantId}::${targetLangCode}`;
+
+    // If already cached for this participant+language, replay immediately
+    if (translationCache[cacheKey]) {
+      const cached = translationCache[cacheKey];
+      speakText(cached, targetLang.bcp47);
+      setPlayingForId(participantId);
+      showToast(`🔊 ${targetLang.flag} ${targetLang.label}: "${cached}"`);
+      setTimeout(() => setPlayingForId(null), 4000);
       return;
     }
 
-    const translated = translateDemo(transcript, targetLangCode);
-    const targetLang = getLang(targetLangCode);
+    // Show translating spinner
+    setTranslatingForId(participantId);
+    showToast(`⏳ Translating to ${targetLang.label}…`);
 
-    if (translated) {
-      setTranslatedText(translated);
-      setSpeakingFor(participantId);
+    try {
+      const translated = await translateText(transcript, mySpokenLang, targetLangCode);
+
+      // Cache it
+      setTranslationCache((prev) => ({ ...prev, [cacheKey]: translated }));
+      setTranslatingForId(null);
+
+      // Speak it
       speakText(translated, targetLang.bcp47);
-      showToast(`🔊 ${targetLang.flag} Playing "${translated}" in ${targetLang.label}`);
-      setTimeout(() => setSpeakingFor(null), 4000);
-    } else {
-      // Fallback: speak the original text in the target voice
-      const fallback = transcript;
-      setTranslatedText(`[${targetLang.label}] ${fallback}`);
-      setSpeakingFor(participantId);
-      speakText(fallback, targetLang.bcp47);
-      showToast(`${targetLang.flag} No demo translation — playing original in ${targetLang.label} voice`);
-      setTimeout(() => setSpeakingFor(null), 4000);
+      setPlayingForId(participantId);
+      showToast(`🔊 ${targetLang.flag} ${targetLang.label}: "${translated}"`);
+      setTimeout(() => setPlayingForId(null), 5000);
+    } catch {
+      setTranslatingForId(null);
+      showToast("⚠️ Translation failed. Check your internet connection.");
     }
-  }, [transcript, hearLangs, translating]);
-
-  const showToast = (msg: string) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ msg });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3000);
-  };
+  }, [transcript, hearLangs, translating, translationCache, mySpokenLang, showToast]);
 
   const handleHearLangChange = useCallback((participantId: string, code: string) => {
     setHearLangs((prev) => ({ ...prev, [participantId]: code }));
+    // Clear cache for this participant so next click re-translates
+    setTranslationCache((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((k) => { if (k.startsWith(`${participantId}::`)) delete next[k]; });
+      return next;
+    });
     const name = participantId === "you" ? "You" : (PARTICIPANTS.find((p) => p.id === participantId)?.name.split(" ")[0] ?? "");
-    const info = getLang(code);
-    console.log(`[Meeting] ${name} → hear in ${info.label}`);
-    showToast(`${info.flag} ${name} → hear in ${info.label}`);
-  }, []);
+    showToast(`${getLang(code).flag} ${name} → hear in ${getLang(code).label}`);
+  }, [showToast]);
 
   const handleEnd = () => {
-    stopMic();
-    stopListening();
+    stopMic(); stopListening();
     window.speechSynthesis?.cancel();
     setEnded(true);
     setTimeout(() => router.push("/"), 1500);
@@ -610,12 +583,12 @@ export default function MeetingPage() {
 
   const activeSpeaker =
     activeSpeakerId === "you"
-      ? { id: "you", name: "You", initials: "ME", color: "#3b82f6", role: "You", speaksLang: "en" }
+      ? { id: "you", name: "You", initials: "ME", color: "#3b82f6", role: "You", speaksLang: mySpokenLang }
       : (PARTICIPANTS.find((p) => p.id === activeSpeakerId) ?? PARTICIPANTS[0]);
 
   const activeHearLang   = hearLangs[activeSpeaker.id] ?? "en";
   const activeHearInfo   = getLang(activeHearLang);
-  const activeSpeaksInfo = getLang(activeSpeaker.speaksLang ?? "en");
+  const myLangInfo       = getLang(mySpokenLang);
 
   // ── Ended screen ──
   if (ended) {
@@ -652,7 +625,9 @@ export default function MeetingPage() {
             onClick={() => setTranslating((v) => !v)}
             className={[
               "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all duration-200",
-              translating ? "bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/40" : "glass-card text-gray-500 hover:text-gray-300",
+              translating
+                ? "bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/40"
+                : "glass-card text-gray-500 hover:text-gray-300",
             ].join(" ")}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${translating ? "bg-brand-400 animate-pulse" : "bg-gray-600"}`} />
@@ -663,15 +638,65 @@ export default function MeetingPage() {
         {/* Body */}
         <div className="flex flex-1 gap-3 p-3 sm:p-4" style={{ minHeight: 0 }}>
 
-          {/* Sidebar */}
+          {/* ── Left sidebar ── */}
           <div className="flex w-36 flex-shrink-0 flex-col gap-3 overflow-y-auto sm:w-44 lg:w-52">
-            <SmallTile
-              participant={{ id: "you", name: "You", initials: "ME", color: "#3b82f6", role: "You", speaksLang: "en" }}
-              isActive={activeSpeakerId === "you"}
-              hearLang={hearLangs["you"] ?? "en"}
-              onHearLangChange={handleHearLangChange}
-              onClick={() => handleTileClick("you")}
-            />
+
+            {/* "You" tile — top, special */}
+            <div
+              className={[
+                "relative w-full overflow-visible rounded-2xl transition-all duration-200 cursor-pointer",
+                activeSpeakerId === "you" ? "ring-2 ring-brand-400" : "hover:ring-1 hover:ring-white/20",
+              ].join(" ")}
+              onClick={() => setActiveSpeakerId("you")}
+            >
+              <div
+                className="relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-2xl"
+                style={{ background: "linear-gradient(135deg, #3b82f655 0%, #3b82f622 100%)" }}
+              >
+                {/* Language badge top-left */}
+                <div className="absolute left-1.5 top-1.5 z-10 rounded-md bg-black/50 px-1 py-0.5">
+                  <span className="text-[10px] leading-none">{myLangInfo.flag}</span>
+                </div>
+
+                {/* Mic waveform inside tile when listening */}
+                {isListening && (
+                  <div className="absolute right-1.5 top-1.5 z-10 flex items-end gap-0.5 h-4">
+                    {[0.5, 0.9, 1, 0.9, 0.5].map((s, i) => (
+                      <div key={i} className="w-0.5 rounded-full bg-green-400 animate-pulse"
+                        style={{ height: `${Math.max(3, micLevel * s * 0.15)}px`, animationDelay: `${i * 80}ms` }} />
+                    ))}
+                  </div>
+                )}
+
+                <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white bg-brand-500">
+                  ME
+                </div>
+                <p className="relative z-10 mt-1 text-xs font-medium text-white">You</p>
+
+                {/* Language picker inline */}
+                <div className="relative z-10 mt-2 flex items-center gap-1.5 px-2"
+                  onClick={(e) => e.stopPropagation()}>
+                  <span className="text-[9px] text-gray-500">speak in</span>
+                  <MiniLangDropdown
+                    selected={mySpokenLang}
+                    onChange={(code) => {
+                      setMySpokenLang(code);
+                      setTranscript("");
+                      setTranslationCache({});
+                      showToast(`${getLang(code).flag} You → speaking in ${getLang(code).label}`);
+                    }}
+                    onStopPropagation={(e) => e.stopPropagation()}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-1 py-0.5 text-[9px] text-gray-600">
+                <span>speaking in</span>
+                <span className="text-xs">{myLangInfo.flag}</span>
+                <span className="font-medium text-gray-500">{myLangInfo.label}</span>
+              </div>
+            </div>
+
+            {/* Participant tiles */}
             {PARTICIPANTS.map((p) => (
               <SmallTile
                 key={p.id}
@@ -680,11 +705,12 @@ export default function MeetingPage() {
                 hearLang={hearLangs[p.id] ?? "en"}
                 onHearLangChange={handleHearLangChange}
                 onClick={() => handleTileClick(p.id)}
+                isPlaying={playingForId === p.id || translatingForId === p.id}
               />
             ))}
           </div>
 
-          {/* Main panel */}
+          {/* ── Main speaker panel ── */}
           <div
             className="relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl"
             style={{
@@ -698,29 +724,50 @@ export default function MeetingPage() {
               <span className="text-xs font-bold tracking-widest text-white">LIVE</span>
             </div>
 
-            {/* Language selector — top-right */}
+            {/* Top-right language info + selector */}
             <div className="absolute right-4 top-4 z-20 flex flex-col items-end gap-2">
-              {translating && (
-                <div className="flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-xs text-gray-400 backdrop-blur-sm">
-                  <span className="text-[10px]">speaks</span>
-                  <span className="text-sm">{activeSpeaksInfo.flag}</span>
-                  <span className="text-gray-600">→</span>
-                  <span className="text-sm">{activeHearInfo.flag}</span>
-                  <span className="font-medium text-white">{activeHearInfo.label}</span>
-                </div>
+              {activeSpeakerId === "you" ? (
+                <>
+                  <div className="flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-xs backdrop-blur-sm">
+                    <span className="text-gray-400 text-[10px]">speaking in</span>
+                    <span className="text-base">{myLangInfo.flag}</span>
+                    <span className="font-medium text-white">{myLangInfo.label}</span>
+                  </div>
+                  <MainLangSelector
+                    selected={mySpokenLang}
+                    onChange={(code) => {
+                      setMySpokenLang(code);
+                      setTranscript("");
+                      setTranslationCache({});
+                      showToast(`${getLang(code).flag} Now speaking in ${getLang(code).label}`);
+                    }}
+                    label="I am speaking in"
+                  />
+                </>
+              ) : (
+                <>
+                  {translating && (
+                    <div className="flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-xs backdrop-blur-sm">
+                      <span className="text-gray-400 text-[10px]">hears in</span>
+                      <span className="text-base">{activeHearInfo.flag}</span>
+                      <span className="font-medium text-white">{activeHearInfo.label}</span>
+                    </div>
+                  )}
+                  <MainLangSelector
+                    selected={activeHearLang}
+                    onChange={(code) => handleHearLangChange(activeSpeaker.id, code)}
+                    label="Translate this person's speech to"
+                  />
+                </>
               )}
-              <MainLangSelector
-                selected={activeHearLang}
-                onChange={(code) => handleHearLangChange(activeSpeaker.id, code)}
-              />
             </div>
 
-            {/* Mic waveform */}
-            {!muted && activeSpeakerId === "you" && micLevel > 5 && (
-              <div className="absolute right-4 top-28 z-10 flex items-end gap-0.5 h-5">
+            {/* Mic waveform bars */}
+            {isListening && (
+              <div className="absolute right-4 top-28 z-10 flex items-end gap-0.5 h-6">
                 {[0.4, 0.7, 1, 0.7, 0.4].map((scale, i) => (
-                  <div key={i} className="w-1 rounded-full bg-brand-400 transition-all duration-75"
-                    style={{ height: `${Math.max(3, micLevel * scale * 0.22)}px` }} />
+                  <div key={i} className="w-1 rounded-full bg-green-400 transition-all duration-75"
+                    style={{ height: `${Math.max(4, micLevel * scale * 0.24)}px` }} />
                 ))}
               </div>
             )}
@@ -729,13 +776,14 @@ export default function MeetingPage() {
             <div className="flex flex-col items-center gap-4">
               <div
                 className={[
-                  "flex h-28 w-28 items-center justify-center rounded-full text-3xl font-black text-white",
-                  "ring-4 transition-all duration-200",
-                  speakingFor === activeSpeakerId
+                  "flex h-28 w-28 items-center justify-center rounded-full text-3xl font-black text-white ring-4 transition-all duration-200",
+                  isListening
                     ? "ring-green-400 shadow-lg shadow-green-500/30"
-                    : !muted && activeSpeakerId === "you" && micLevel > 10
-                      ? "ring-brand-400 shadow-lg shadow-brand-500/30"
-                      : "ring-white/10",
+                    : playingForId === activeSpeakerId
+                      ? "ring-green-400 shadow-lg shadow-green-500/20"
+                      : !muted && activeSpeakerId === "you" && micLevel > 10
+                        ? "ring-brand-400 shadow-lg shadow-brand-500/30"
+                        : "ring-white/10",
                 ].join(" ")}
                 style={{ backgroundColor: activeSpeaker.color + "55" }}
               >
@@ -745,68 +793,97 @@ export default function MeetingPage() {
                 <p className="text-xl font-semibold text-white">{activeSpeaker.name}</p>
                 <p className="text-sm text-gray-500">{activeSpeaker.role}</p>
                 <p className="mt-1 text-xs text-gray-600">
-                  speaks {activeSpeaksInfo.flag} {activeSpeaksInfo.label}
+                  {activeSpeakerId === "you"
+                    ? `speaking in ${myLangInfo.flag} ${myLangInfo.label}`
+                    : `speaks ${getLang(activeSpeaker.speaksLang).flag} ${getLang(activeSpeaker.speaksLang).label}`}
                 </p>
               </div>
 
               {/* Mic level bar */}
-              {!muted && activeSpeakerId === "you" && (
+              {activeSpeakerId === "you" && (
                 <div className="w-32 overflow-hidden rounded-full bg-white/10 h-1.5">
-                  <div className="h-full rounded-full bg-brand-400 transition-all duration-75" style={{ width: `${micLevel}%` }} />
+                  <div
+                    className={[
+                      "h-full rounded-full transition-all duration-75",
+                      isListening ? "bg-green-400" : "bg-brand-400",
+                    ].join(" ")}
+                    style={{ width: `${micLevel}%` }}
+                  />
                 </div>
               )}
             </div>
 
             {/* ── Transcript + translation display ── */}
-            {(transcript || translatedText) && translating && (
+            {translating && (
               <div className="absolute bottom-24 left-4 right-4 space-y-2">
                 {/* What you said */}
                 {transcript && (
-                  <div className="rounded-xl bg-black/50 px-4 py-2.5 text-center backdrop-blur-sm">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-600 mb-0.5">You said</p>
+                  <div className="rounded-xl bg-black/50 px-4 py-2.5 backdrop-blur-sm">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-base">{myLangInfo.flag}</span>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+                        You said · {isListening ? "listening…" : myLangInfo.label}
+                      </p>
+                      {isListening && <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />}
+                    </div>
                     <p className="text-sm text-white">"{transcript}"</p>
                   </div>
                 )}
-                {/* Translation */}
-                {translatedText && speakingFor && speakingFor !== "you" && (
-                  <div className="rounded-xl bg-brand-500/15 px-4 py-2.5 text-center backdrop-blur-sm ring-1 ring-brand-500/30">
-                    <div className="flex items-center justify-center gap-1.5 mb-0.5">
-                      <span className="text-base">{getLang(hearLangs[speakingFor] ?? "en").flag}</span>
+
+                {/* Translating spinner */}
+                {translatingForId && (
+                  <div className="rounded-xl bg-white/5 px-4 py-2.5 text-center backdrop-blur-sm ring-1 ring-white/10">
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand-400 border-t-transparent" />
+                      <p className="text-xs text-gray-400">
+                        Translating to {getLang(hearLangs[translatingForId] ?? "en").label}…
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Playing translation */}
+                {playingForId && translationCache[`${playingForId}::${hearLangs[playingForId] ?? "en"}`] && (
+                  <div className="rounded-xl bg-brand-500/15 px-4 py-2.5 backdrop-blur-sm ring-1 ring-brand-500/30">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-base">{getLang(hearLangs[playingForId] ?? "en").flag}</span>
                       <p className="text-[10px] font-semibold uppercase tracking-widest text-brand-400">
-                        Playing in {getLang(hearLangs[speakingFor] ?? "en").label}
+                        {PARTICIPANTS.find((p) => p.id === playingForId)?.name.split(" ")[0]} hears · {getLang(hearLangs[playingForId] ?? "en").label}
                       </p>
                       <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
                     </div>
-                    <p className="text-sm text-brand-200">"{translatedText}"</p>
+                    <p className="text-sm text-brand-200">
+                      "{translationCache[`${playingForId}::${hearLangs[playingForId] ?? "en"}`]}"
+                    </p>
                   </div>
                 )}
-                {/* Instruction when transcript exists but no tile clicked yet */}
-                {transcript && !speakingFor && (
-                  <div className="rounded-xl bg-black/40 px-4 py-2 text-center backdrop-blur-sm">
-                    <p className="text-xs text-gray-500">
-                      ← Click a participant tile to play the translation in their language
+
+                {/* Hint when transcript ready but no tile tapped */}
+                {transcript && !isListening && !playingForId && !translatingForId && (
+                  <div className="rounded-xl bg-black/30 px-4 py-2 text-center backdrop-blur-sm">
+                    <p className="text-xs text-gray-600">
+                      ← Tap any participant tile to translate &amp; play in their language
+                    </p>
+                  </div>
+                )}
+
+                {/* Hint: no transcript yet */}
+                {!transcript && !isListening && (
+                  <div className="rounded-xl bg-black/30 px-4 py-2 text-center backdrop-blur-sm">
+                    <p className="text-xs text-gray-600">
+                      Select your speaking language above, then press <span className="text-brand-400 font-semibold">🎤</span> and speak
                     </p>
                   </div>
                 )}
               </div>
             )}
 
-            {/* No transcript yet — show hint */}
-            {!transcript && translating && activeSpeakerId === "you" && (
-              <div className="absolute bottom-24 left-4 right-4 rounded-xl bg-black/30 px-4 py-2.5 text-center backdrop-blur-sm">
-                <p className="text-xs text-gray-600">
-                  Press <span className="text-brand-400 font-semibold">🎤 Speak</span> then say something,
-                  then click a participant tile to hear the translation
-                </p>
-              </div>
-            )}
-
             {/* Toast */}
             {toast && (
-              <div key={toast.msg}
-                className="absolute left-1/2 top-5 z-40 -translate-x-1/2 animate-fade-in opacity-0 rounded-full bg-brand-600 px-4 py-1.5 shadow-lg"
+              <div key={toast}
+                className="absolute left-1/2 top-5 z-40 -translate-x-1/2 animate-fade-in opacity-0 rounded-full bg-brand-600 px-4 py-1.5 shadow-lg max-w-xs"
                 style={{ animationDelay: "0ms" }}>
-                <p className="whitespace-nowrap text-xs font-medium text-white">{toast.msg}</p>
+                <p className="text-xs font-medium text-white text-center">{toast}</p>
               </div>
             )}
 
@@ -833,38 +910,37 @@ export default function MeetingPage() {
                 )}
               </button>
 
-              {/* 🎤 Speak / listening button */}
+              {/* 🎤 Speak button — hold to listen */}
               <button
                 onClick={isListening ? stopListening : startListening}
                 disabled={muted}
                 aria-label={isListening ? "Stop speaking" : "Start speaking"}
                 className={[
-                  "flex h-14 w-14 items-center justify-center rounded-full transition-all duration-150",
+                  "flex h-16 w-16 items-center justify-center rounded-full transition-all duration-150",
                   isListening
-                    ? "bg-green-500 text-white ring-4 ring-green-400/50 shadow-lg shadow-green-500/30"
+                    ? "bg-green-500 text-white ring-4 ring-green-400/50 shadow-xl shadow-green-500/40"
                     : muted
                       ? "bg-gray-800 text-gray-600 cursor-not-allowed"
-                      : "bg-brand-600 text-white hover:bg-brand-700 ring-2 ring-brand-500/30",
+                      : "bg-brand-600 text-white hover:bg-brand-500 ring-2 ring-brand-400/40 shadow-lg shadow-brand-500/20",
                 ].join(" ")}
               >
                 {isListening ? (
-                  /* Animated mic while listening */
-                  <span className="relative flex h-6 w-6 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full bg-green-400 opacity-30 animate-ping" />
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <span className="relative flex h-7 w-7 items-center justify-center">
+                    <span className="absolute inset-0 rounded-full bg-green-300 opacity-40 animate-ping" />
+                    <svg width="24" height="24" viewBox="0 0 20 20" fill="none">
                       <path d="M10 4a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z" stroke="white" strokeWidth="1.5" />
                       <path d="M6 10a4 4 0 0 0 8 0M10 14v2M8 16h4" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
                     </svg>
                   </span>
                 ) : (
-                  <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
+                  <svg width="24" height="24" viewBox="0 0 20 20" fill="none">
                     <path d="M10 4a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z" stroke="white" strokeWidth="1.5" />
                     <path d="M6 10a4 4 0 0 0 8 0M10 14v2M8 16h4" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>
                 )}
               </button>
 
-              {/* Mute toggle */}
+              {/* Mute */}
               <button onClick={handleMuteToggle}
                 aria-label={muted ? "Unmute" : "Mute"}
                 className={[
@@ -896,13 +972,10 @@ export default function MeetingPage() {
               </button>
             </div>
 
-            {/* Speak button label */}
-            <div className="absolute bottom-1 flex items-center gap-1">
-              <span className="text-[10px] text-gray-700">
-                {isListening ? "listening… click to stop" : "click 🎤 to speak"}
-              </span>
+            {/* Bottom hint label */}
+            <div className="absolute bottom-1 text-[10px] text-gray-700">
+              {isListening ? "🟢 Listening… click 🎤 to stop" : "Click 🎤 to speak · tap participant to translate"}
             </div>
-
           </div>
         </div>
       </main>

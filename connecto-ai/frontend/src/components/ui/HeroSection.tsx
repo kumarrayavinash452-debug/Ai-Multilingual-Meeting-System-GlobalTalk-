@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button } from "./Button";
 
 export interface HeroSectionProps {
   onStartMeeting?: () => void;
@@ -11,14 +10,8 @@ export interface HeroSectionProps {
 export function HeroSection({ onStartMeeting, onJoinMeeting }: HeroSectionProps) {
   const router = useRouter();
 
-  const handleStart = () => {
-    onStartMeeting?.();
-    router.push("/meeting");
-  };
-
-  const handleJoin = () => {
-    onJoinMeeting?.();
-    router.push("/join");
+  const handleInvite = () => {
+    router.push("/invite");
   };
   return (
     <section
@@ -70,7 +63,7 @@ export function HeroSection({ onStartMeeting, onJoinMeeting }: HeroSectionProps)
           ].join(" ")}
           style={{ animationDelay: "200ms" }}
         >
-          CONNECTO AI
+          GLOBALTALK
         </h1>
 
         {/* Subtitle */}
@@ -84,33 +77,63 @@ export function HeroSection({ onStartMeeting, onJoinMeeting }: HeroSectionProps)
           Break Language Barriers
         </p>
 
-        {/* CTA buttons */}
+        {/* CTA — single centered Invite button */}
         <div
           className={[
             "animate-fade-up opacity-0",
-            "mt-2 flex flex-col items-center gap-3 sm:flex-row sm:gap-4",
+            "mt-4 flex flex-col items-center",
           ].join(" ")}
           style={{ animationDelay: "500ms" }}
         >
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={handleStart}
-            className="w-full min-w-[180px] sm:w-auto"
-          >
-            Start Meeting
-          </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            onClick={handleJoin}
-            className={[
-              "w-full min-w-[180px] sm:w-auto",
-              "border-white/20 bg-white/5 text-white hover:bg-white/10",
-            ].join(" ")}
-          >
-            Join Meeting
-          </Button>
+          {/* Outer glow ring */}
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-brand-500 via-purple-500 to-cyan-500 opacity-60 blur-lg"
+            />
+            <button
+              onClick={handleInvite}
+              className={[
+                "relative flex items-center gap-3 rounded-xl px-10 py-4",
+                "bg-gradient-to-r from-brand-600 to-brand-500",
+                "text-base font-semibold tracking-wide text-white",
+                "shadow-xl shadow-brand-500/30",
+                "transition-all duration-200",
+                "hover:from-brand-500 hover:to-cyan-500 hover:shadow-2xl hover:shadow-brand-500/40 hover:-translate-y-0.5",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                "active:scale-95",
+              ].join(" ")}
+            >
+              {/* Invite icon */}
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+              >
+                <circle cx="8" cy="7" r="3" stroke="white" strokeWidth="1.6" />
+                <path
+                  d="M2 17c0-3.3 2.7-5 6-5"
+                  stroke="white"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M15 11v6M12 14h6"
+                  stroke="white"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+              Invite Participants
+            </button>
+          </div>
+
+          {/* Sub-label */}
+          <p className="mt-3 text-xs text-gray-600">
+            Select participants and start your AI-powered meeting
+          </p>
         </div>
       </div>
 
@@ -125,6 +148,14 @@ export function HeroSection({ onStartMeeting, onJoinMeeting }: HeroSectionProps)
           <div className="h-8 w-px bg-gradient-to-b from-gray-600 to-transparent" />
         </div>
       </div>
+
+      {/* Bottom-right corner tagline */}
+      <p
+        className="animate-fade-in opacity-0 absolute bottom-6 right-6 text-[10px] font-medium tracking-widest text-gray-600 uppercase"
+        style={{ animationDelay: "1000ms" }}
+      >
+        AI Multilingual Meeting System
+      </p>
     </section>
   );
 }

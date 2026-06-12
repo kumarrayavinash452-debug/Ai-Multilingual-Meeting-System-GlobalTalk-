@@ -25,7 +25,7 @@ export function NavBar({ links }: NavBarProps) {
       >
         {/* Wordmark */}
         <span className="select-none text-sm font-bold tracking-[0.2em] text-white">
-          CONNECTO AI
+          GLOBALTALK
         </span>
 
         {/* Optional links */}
